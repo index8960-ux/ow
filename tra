@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>クリックでコピー</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 24px; background:#111; color:#eee; }
+    header { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+    .btn { background:#222; color:#eee; border:1px solid #333; padding:10px 12px; border-radius:10px; cursor:pointer; }
+    .btn.active { background:#ffb000; color:#111; border-color:#ffb000; font-weight:700; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }
+    .col { background:#1b1b1b; border:1px solid #2a2a2a; border-radius:14px; padding:14px; }
+    .col h2 { margin:0 0 10px; font-size:16px; color:#ffcf66; }
+    .card { background:#232323; border:1px solid #303030; border-radius:12px; padding:12px; margin:10px 0; cursor:pointer; }
+    .card:hover { border-color:#ffb000; }
+    .jp { font-weight:700; margin-bottom:6px; }
+    .sub { color:#7fd7ff; font-size:14px; line-height:1.35; }
+    .toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+      background:#ffb000; color:#111; padding:10px 14px; border-radius:999px; font-weight:700;
+      opacity:0; pointer-events:none; transition:opacity .2s; }
+    .toast.show { opacity:1; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>クリックでコピー</strong>
+    <div id="langBtns"></div>
+  </header>
+
+  <div class="grid" id="grid"></div>
+  <div class="toast" id="toast">コピーした！</div>
+
+<script>
+  // ここを増やしていくだけでOK（フレーズは後からいくらでも追加できる）
+  const DATA = {
+    // 言語キー: 表示名
+    languages: { jp: "日本語→英語", kr: "日本語→韓国語" },
+
+    // カテゴリ（列）ごとにフレーズ
+    columns: [
+      {
+        title: "タンクへ",
+        items: [
+          { jp: "タンク弱すぎ", kr: "탱커님 나이스!" },
+          { jp: "前でろや",   kr: "함께 들어가요." },
+          { jp: "後ろ見れない？", kr: "뒷라인 케어 부탁해요." },
+        ]
+      },
+      {
+        title: "ダメージへ",
+        items: [
+          { jp: "DPS弱すぎ", kr: "딜러님 나이스!" },
+          { jp: "ダメージ出せよ", kr: "포커싱 좋아요." },
+        ]
+      },
+      {
+        title: "サポートへ",
+        items: [
+          { jp: "サポ弱すぎ", kr: "힐러님 나이스!" },
+          { jp: "回復足りませんが", kr: "힐 조금만 더 부탁해요." },
+        ]
+      },
+    ]
+  };
+
+  let currentLang = "kr"; // デフォは韓国語コピーにしておく（好きに）
+
+  const langBtns = document.getElementById("langBtns");
+  const grid = document.getElementById("grid");
+  const toast = document.getElementById("toast");
+
+  function showToast(text="コピーした！") {
+    toast.textContent = text;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 900);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("コピーした！");
+    } catch (e) {
+      // 旧ブラウザ対策（ほぼ保険）
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast("コピーした！");
+    }
+  }
+
+  function renderLangButtons() {
+    langBtns.innerHTML = "";
+    Object.entries(DATA.languages).forEach(([key, label]) => {
+      const b = document.createElement("button");
+      b.className = "btn" + (currentLang === key ? " active" : "");
+      b.textContent = label;
+      b.onclick = () => { currentLang = key; render(); };
+      langBtns.appendChild(b);
+    });
+  }
+
+  function render() {
+    renderLangButtons();
+    grid.innerHTML = "";
+
+    DATA.columns.forEach(col => {
+      const wrap = document.createElement("div");
+      wrap.className = "col";
+
+      const h = document.createElement("h2");
+      h.textContent = col.title;
+      wrap.appendChild(h);
+
+      col.items.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="jp">${item.jp}</div>
+          <div class="sub">${item[currentLang] ?? ""}</div>
+        `;
+        card.onclick = () => copyText(item[currentLang] ?? "");
+        wrap.appendChild(card);
+      });
+
+      grid.appendChild(wrap);
+    });
+  }
+
+  render();
+</script>
+</body>
+</html>
